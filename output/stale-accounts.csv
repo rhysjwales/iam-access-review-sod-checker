@@ -1,0 +1,5 @@
+"EmployeeId","DisplayName","Department","Manager","LastSignIn","DaysSinceSignIn","Reason","Entitlements"
+"TVS005","Dylan Hughes","OPS","Rhian Thomas","2026-08-02","138","No sign-in for 138 days","Operations.Scheduling"
+"TVS007","Sam Patel","IT","Iolo Griffiths","2026-07-14","157","No sign-in for 157 days","ServiceDesk.Tickets;Server.Admin;Identity.Admin"
+"TVS009","Carys Lewis","PROC","Rhian Thomas","",,"Never signed in","Procurement.Orders;PurchaseOrder.Create"
+"TVS012","Bethan Jones","SALES","No manager recorded","2026-09-01","108","No sign-in for 108 days","CRM.Sales;CRM.Reports"

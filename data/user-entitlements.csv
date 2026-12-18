@@ -1,0 +1,13 @@
+EmployeeId,DisplayName,Department,Manager,AccountEnabled,LastSignIn,Entitlements
+TVS001,Owen Davies,FIN,Rhian Thomas,True,2026-12-17,Finance.Read;PurchaseOrder.Create;Payment.Approve
+TVS002,Nia Evans,HR,Rhian Thomas,True,2026-12-16,HR.Records.Read;HR.Records.Edit
+TVS003,Gareth Price,IT,Iolo Griffiths,True,2026-12-18,ServiceDesk.Tickets;Identity.Admin;AuditLog.Delete
+TVS004,Megan Roberts,PAY,Nia Evans,True,2026-12-15,Payroll.Edit;Payroll.Approve
+TVS005,Dylan Hughes,OPS,Rhian Thomas,True,2026-08-02,Operations.Scheduling
+TVS006,Ffion Morgan,SALES,Bethan Jones,True,2026-12-10,CRM.Sales
+TVS007,Sam Patel,IT,Iolo Griffiths,True,2026-07-14,ServiceDesk.Tickets;Server.Admin;Identity.Admin
+TVS008,Hannah Clarke,FIN,Rhian Thomas,False,2026-12-09,Finance.Read;Finance.Payments
+TVS009,Carys Lewis,PROC,Rhian Thomas,True,,Procurement.Orders;PurchaseOrder.Create
+TVS010,Rhian Thomas,FIN,,True,2026-12-18,Finance.Read;Payment.Approve
+TVS011,Iolo Griffiths,IT,,True,2026-12-17,ServiceDesk.Tickets;Server.Admin
+TVS012,Bethan Jones,SALES,,True,2026-09-01,CRM.Sales;CRM.Reports

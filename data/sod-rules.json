@@ -1,0 +1,25 @@
+{
+  "Rules": [
+    {
+      "RuleId": "SOD-001",
+      "EntitlementA": "PurchaseOrder.Create",
+      "EntitlementB": "Payment.Approve",
+      "Risk": "High",
+      "Description": "The same person can raise a purchase order and approve the payment for it."
+    },
+    {
+      "RuleId": "SOD-002",
+      "EntitlementA": "Identity.Admin",
+      "EntitlementB": "AuditLog.Delete",
+      "Risk": "High",
+      "Description": "The same person can change access and delete the audit trail of those changes."
+    },
+    {
+      "RuleId": "SOD-003",
+      "EntitlementA": "Payroll.Edit",
+      "EntitlementB": "Payroll.Approve",
+      "Risk": "High",
+      "Description": "The same person can change payroll details and approve the payroll run."
+    }
+  ]
+}

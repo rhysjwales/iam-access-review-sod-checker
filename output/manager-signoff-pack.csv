@@ -1,0 +1,8 @@
+"Manager","EmployeeId","DisplayName","FindingType","Finding","Detail","Decision","Comments"
+"Iolo Griffiths","TVS003","Gareth Price","SoD conflict","SOD-002: Identity.Admin + AuditLog.Delete","The same person can change access and delete the audit trail of those changes.","",""
+"Iolo Griffiths","TVS007","Sam Patel","Stale account","No sign-in for 157 days","Current entitlements: ServiceDesk.Tickets;Server.Admin;Identity.Admin","",""
+"Nia Evans","TVS004","Megan Roberts","SoD conflict","SOD-003: Payroll.Edit + Payroll.Approve","The same person can change payroll details and approve the payroll run.","",""
+"No manager recorded","TVS012","Bethan Jones","Stale account","No sign-in for 108 days","Current entitlements: CRM.Sales;CRM.Reports","",""
+"Rhian Thomas","TVS009","Carys Lewis","Stale account","Never signed in","Current entitlements: Procurement.Orders;PurchaseOrder.Create","",""
+"Rhian Thomas","TVS005","Dylan Hughes","Stale account","No sign-in for 138 days","Current entitlements: Operations.Scheduling","",""
+"Rhian Thomas","TVS001","Owen Davies","SoD conflict","SOD-001: PurchaseOrder.Create + Payment.Approve","The same person can raise a purchase order and approve the payment for it.","",""
