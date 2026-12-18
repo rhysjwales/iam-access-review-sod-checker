@@ -5,21 +5,36 @@
       "EntitlementA": "PurchaseOrder.Create",
       "EntitlementB": "Payment.Approve",
       "Risk": "High",
-      "Description": "The same person can raise a purchase order and approve the payment for it."
+      "Description": "The same person can raise a purchase order and approve the payment for it.",
+      "Severity": "High",
+      "RecommendedAction": "Revoke Conflicting Entitlement"
     },
     {
       "RuleId": "SOD-002",
       "EntitlementA": "Identity.Admin",
       "EntitlementB": "AuditLog.Delete",
       "Risk": "High",
-      "Description": "The same person can change access and delete the audit trail of those changes."
+      "Description": "The same person can change access and delete the audit trail of those changes.",
+      "Severity": "High",
+      "RecommendedAction": "Revoke Conflicting Entitlement"
     },
     {
       "RuleId": "SOD-003",
       "EntitlementA": "Payroll.Edit",
       "EntitlementB": "Payroll.Approve",
       "Risk": "High",
-      "Description": "The same person can change payroll details and approve the payroll run."
+      "Description": "The same person can change payroll details and approve the payroll run.",
+      "Severity": "High",
+      "RecommendedAction": "Revoke Conflicting Entitlement"
+    },
+    {
+      "RuleId": "SOD-004",
+      "EntitlementA": "Identity.Admin",
+      "EntitlementB": "Server.Admin",
+      "Risk": "Medium",
+      "Severity": "Medium",
+      "RecommendedAction": "Manager Attestation Required",
+      "Description": "The same person can administer servers and grant themselves identity access, which should be split or attested."
     }
   ]
 }

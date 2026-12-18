@@ -9,8 +9,11 @@
         threshold (default 90 days), or that have never signed in
       - builds a manager sign-off pack with one row per finding and blank
         Decision and Comments columns for the manager to complete
+      - gives every finding a Severity (High, Medium or Low) and a
+        RecommendedAction for the reviewer
 
-    Writes sod-violations.csv, stale-accounts.csv and manager-signoff-pack.csv.
+    Writes sod-violations.csv, stale-accounts.csv, manager-signoff-pack.csv
+    and access-review-summary.md, an executive summary of the findings.
     The script only reads the export and never changes any access.
 
 .PARAMETER EntitlementsCsv
@@ -75,7 +78,8 @@ foreach ($user in $users) {
                     Manager      = $manager
                     RuleId       = $rule.RuleId
                     Conflict     = "$($rule.EntitlementA) + $($rule.EntitlementB)"
-                    Risk         = $rule.Risk
+                    Severity     = if ($rule.Severity) { $rule.Severity } else { $rule.Risk }
+                    RecommendedAction = if ($rule.RecommendedAction) { $rule.RecommendedAction } else { 'Revoke Conflicting Entitlement' }
                     Description  = $rule.Description
                 })
             }
@@ -99,7 +103,23 @@ foreach ($user in $users) {
             $reason = "Invalid LastSignIn '$($user.LastSignIn)'"
         }
 
+        # Stale severity: never signed in or over 150 days is High, over 120 days
+        # is Medium, otherwise Low and left for the manager to attest.
+        $severity = $null
+        $staleAction = $null
         if ($reason) {
+            if ($reason -eq 'Never signed in' -or ($null -ne $days -and $days -gt 150)) {
+                $severity = 'High'
+                $staleAction = 'Disable Stale Account'
+            }
+            elseif ($null -ne $days -and $days -gt 120) {
+                $severity = 'Medium'
+                $staleAction = 'Disable Stale Account'
+            }
+            else {
+                $severity = 'Low'
+                $staleAction = 'Manager Attestation Required'
+            }
             $stale.Add([pscustomobject]@{
                 EmployeeId       = $user.EmployeeId
                 DisplayName      = $user.DisplayName
@@ -108,6 +128,8 @@ foreach ($user in $users) {
                 LastSignIn       = $user.LastSignIn
                 DaysSinceSignIn  = $days
                 Reason           = $reason
+                Severity         = $severity
+                RecommendedAction = $staleAction
                 Entitlements     = $user.Entitlements
             })
         }
@@ -121,6 +143,7 @@ foreach ($v in $violations) {
     $signoff.Add([pscustomobject]@{
         Manager = $v.Manager; EmployeeId = $v.EmployeeId; DisplayName = $v.DisplayName
         FindingType = 'SoD conflict'; Finding = "$($v.RuleId): $($v.Conflict)"; Detail = $v.Description
+        Severity = $v.Severity; RecommendedAction = $v.RecommendedAction
         Decision = ''; Comments = ''
     })
 }
@@ -128,10 +151,12 @@ foreach ($s in $stale) {
     $signoff.Add([pscustomobject]@{
         Manager = $s.Manager; EmployeeId = $s.EmployeeId; DisplayName = $s.DisplayName
         FindingType = 'Stale account'; Finding = $s.Reason; Detail = "Current entitlements: $($s.Entitlements)"
+        Severity = $s.Severity; RecommendedAction = $s.RecommendedAction
         Decision = ''; Comments = ''
     })
 }
-$signoff = @($signoff | Sort-Object Manager, DisplayName, FindingType)
+$severityOrder = @{ High = 0; Medium = 1; Low = 2 }
+$signoff = @($signoff | Sort-Object Manager, @{ Expression = { $severityOrder[$_.Severity] } }, DisplayName, FindingType)
 
 # Write the outputs, keeping a header row even when a list is empty.
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
@@ -142,9 +167,51 @@ function Export-Result {
     else { $Header | Set-Content -LiteralPath $Path -Encoding utf8 }
 }
 
-Export-Result $violations (Join-Path $OutputDirectory 'sod-violations.csv') 'EmployeeId,DisplayName,Department,Manager,RuleId,Conflict,Risk,Description'
-Export-Result $stale (Join-Path $OutputDirectory 'stale-accounts.csv') 'EmployeeId,DisplayName,Department,Manager,LastSignIn,DaysSinceSignIn,Reason,Entitlements'
-Export-Result $signoff (Join-Path $OutputDirectory 'manager-signoff-pack.csv') 'Manager,EmployeeId,DisplayName,FindingType,Finding,Detail,Decision,Comments'
+Export-Result $violations (Join-Path $OutputDirectory 'sod-violations.csv') 'EmployeeId,DisplayName,Department,Manager,RuleId,Conflict,Severity,RecommendedAction,Description'
+Export-Result $stale (Join-Path $OutputDirectory 'stale-accounts.csv') 'EmployeeId,DisplayName,Department,Manager,LastSignIn,DaysSinceSignIn,Reason,Severity,RecommendedAction,Entitlements'
+Export-Result $signoff (Join-Path $OutputDirectory 'manager-signoff-pack.csv') 'Manager,EmployeeId,DisplayName,FindingType,Finding,Detail,Severity,RecommendedAction,Decision,Comments'
+
+# Executive summary: totals by severity, breakdown by manager and top SoD risks.
+$allFindings = @($violations) + @($stale)
+$md = [System.Collections.Generic.List[string]]::new()
+$md.Add('# Access Review Executive Summary')
+$md.Add('')
+$md.Add("Review date: $AsOfDate. Users reviewed: $($users.Count). SoD rules checked: $($rules.Count). Stale threshold: $StaleDays days.")
+$md.Add('')
+$md.Add('## Findings by severity')
+$md.Add('')
+$md.Add('| Severity | SoD conflicts | Stale accounts | Total |')
+$md.Add('| --- | --- | --- | --- |')
+foreach ($level in 'High', 'Medium', 'Low') {
+    $sodCount = @($violations | Where-Object Severity -eq $level).Count
+    $staleCount = @($stale | Where-Object Severity -eq $level).Count
+    $md.Add("| $level | $sodCount | $staleCount | $($sodCount + $staleCount) |")
+}
+$md.Add("| **Total** | **$($violations.Count)** | **$($stale.Count)** | **$($allFindings.Count)** |")
+$md.Add('')
+$md.Add('## Breakdown by manager')
+$md.Add('')
+$md.Add('| Manager | High | Medium | Low | Total |')
+$md.Add('| --- | --- | --- | --- | --- |')
+foreach ($group in ($signoff | Group-Object Manager | Sort-Object Name)) {
+    $h = @($group.Group | Where-Object Severity -eq 'High').Count
+    $m = @($group.Group | Where-Object Severity -eq 'Medium').Count
+    $l = @($group.Group | Where-Object Severity -eq 'Low').Count
+    $md.Add("| $($group.Name) | $h | $m | $l | $($group.Count) |")
+}
+$md.Add('')
+$md.Add('## Top SoD risks')
+$md.Add('')
+if ($violations.Count) {
+    $md.Add('| Rule | Severity | User | Conflict | Recommended action |')
+    $md.Add('| --- | --- | --- | --- | --- |')
+    $top = $violations | Sort-Object @{ Expression = { $severityOrder[$_.Severity] } }, RuleId
+    foreach ($v in $top) { $md.Add("| $($v.RuleId) | $($v.Severity) | $($v.DisplayName) ($($v.EmployeeId)) | $($v.Conflict) | $($v.RecommendedAction) |") }
+}
+else { $md.Add('No SoD conflicts found.') }
+$md.Add('')
+$md.Add('All names and data in this report are fictional and belong to the sample company Taff Valley Services.')
+$md | Set-Content -LiteralPath (Join-Path $OutputDirectory 'access-review-summary.md') -Encoding utf8
 
 # Console summary.
 Write-Host ''
@@ -155,16 +222,22 @@ Write-Host ("  SoD rules checked     {0,3}" -f $rules.Count)
 Write-Host ("  SoD violations        {0,3}  -> sod-violations.csv" -f $violations.Count)
 Write-Host ("  Stale accounts        {0,3}  -> stale-accounts.csv" -f $stale.Count)
 Write-Host ("  Sign-off items        {0,3}  -> manager-signoff-pack.csv" -f $signoff.Count)
+Write-Host ("  Executive summary           -> access-review-summary.md")
+Write-Host ''
+Write-Host 'Findings by severity:'
+foreach ($level in 'High', 'Medium', 'Low') {
+    Write-Host ("  {0,-7} {1,3}" -f $level, @($allFindings | Where-Object Severity -eq $level).Count)
+}
 
 if ($violations.Count) {
     Write-Host ''
     Write-Host 'SoD violations:'
-    foreach ($v in $violations) { Write-Host ("  {0,-7} {1,-16} {2,-8} {3}" -f $v.EmployeeId, $v.DisplayName, $v.RuleId, $v.Conflict) }
+    foreach ($v in $violations) { Write-Host ("  {0,-7} {1,-16} {2,-8} {3,-7} {4}" -f $v.EmployeeId, $v.DisplayName, $v.RuleId, $v.Severity, $v.Conflict) }
 }
 if ($stale.Count) {
     Write-Host ''
     Write-Host 'Stale accounts:'
-    foreach ($s in $stale) { Write-Host ("  {0,-7} {1,-16} {2}" -f $s.EmployeeId, $s.DisplayName, $s.Reason) }
+    foreach ($s in $stale) { Write-Host ("  {0,-7} {1,-16} {2,-7} {3}" -f $s.EmployeeId, $s.DisplayName, $s.Severity, $s.Reason) }
 }
 Write-Host ''
 
